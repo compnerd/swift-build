@@ -5819,6 +5819,10 @@ jobs:
 
   installer:
     needs: [context, package_build_tools, package_developer_tools, package_debugging_tools, package_runtimes, package_windows_platform, android_gate, package_python, package_resources]
+    # The Android jobs behind android_gate are skipped when the Android SDK is
+    # not built. A skipped job anywhere behind a job skips that job as well,
+    # even past one which succeeded, unless its condition says otherwise.
+    if: ${{ !cancelled() && !failure() }}
     runs-on: ${{ needs.context.outputs.default_build_runner }}
 
     strategy:
@@ -6123,6 +6127,8 @@ jobs:
 
   smoke_test:
     needs: [context, installer]
+    # As for the installer: the skipped Android jobs are behind this job too.
+    if: ${{ !cancelled() && !failure() }}
     runs-on: ${{ needs.context.outputs.default_build_runner }}
     env:
       SMOKE_TESTS_FAILED: 'false'
