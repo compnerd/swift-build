@@ -1711,9 +1711,7 @@ jobs:
       context: ${{ toJSON(needs.context.outputs) }}
     secrets: inherit
 
-  # The Android jobs are skipped when the Android SDK is not built, which would
-  # also skip every job depending on them. This job turns that skip into a
-  # success so the rest of the build can depend on it unconditionally.
+  # Check that the Android jobs succeeded when enabled or were skipped when disabled.
   android_gate:
     name: Android SDK Gate
     needs: [ds2_tools, android_sdk, android_package]
@@ -5819,6 +5817,7 @@ jobs:
 
   installer:
     needs: [context, package_build_tools, package_developer_tools, package_debugging_tools, package_runtimes, package_windows_platform, android_gate, package_python, package_resources]
+    if: ${{ !cancelled() && !failure() }}
     runs-on: ${{ needs.context.outputs.default_build_runner }}
 
     strategy:
@@ -6123,6 +6122,7 @@ jobs:
 
   smoke_test:
     needs: [context, installer]
+    if: ${{ !cancelled() && !failure() }}
     runs-on: ${{ needs.context.outputs.default_build_runner }}
     env:
       SMOKE_TESTS_FAILED: 'false'
@@ -6923,7 +6923,7 @@ jobs:
     permissions:
       contents: write
     needs: [context, publish_gate]
-    if: inputs.create_snapshot == true && github.event_name == 'schedule'
+    if: ${{ !cancelled() && !failure() && inputs.create_snapshot == true && github.event_name == 'schedule' }}
     steps:
       - uses: actions/checkout@v4.2.2
         with:
@@ -6951,7 +6951,7 @@ jobs:
     permissions:
       contents: write
     needs: [context, publish_gate]
-    if: inputs.create_release == true
+    if: ${{ !cancelled() && !failure() && inputs.create_release == true }}
     steps:
       - uses: actions/download-artifact@v4
         with:
