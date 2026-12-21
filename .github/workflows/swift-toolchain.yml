@@ -7358,6 +7358,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      pull-requests: write
     needs: [context, publish_gate]
     if: ${{ !cancelled() && !failure() && inputs.create_snapshot == true && github.event_name == 'schedule' }}
     steps:
@@ -7372,14 +7373,31 @@ jobs:
 
       - shell: bash
         env:
+          GH_TOKEN: ${{ github.token }}
           SWIFT_TAG: ${{ needs.context.outputs.swift_tag }}
         run: |
           git config --global user.name 'github-action[bot]'
           git config --global user.email 'github-actions[bot]@users.noreply.github.com'
           if ! git diff --exit-code ; then
+            BRANCH_PROTECTED=$(gh api "repos/${GITHUB_REPOSITORY}/branches/main" --jq '.protected')
             git add stable.xml
             git commit -m "repo: update stable revision snapshot ${SWIFT_TAG}"
-            git push origin HEAD:main
+            case "${BRANCH_PROTECTED}" in
+              true)
+                SNAPSHOT_BRANCH="snapshot/${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+                git push origin "HEAD:${SNAPSHOT_BRANCH}"
+                gh pr create --repo "${GITHUB_REPOSITORY}" --base main --head "${SNAPSHOT_BRANCH}" \
+                  --title "repo: update stable revision snapshot ${SWIFT_TAG}" \
+                  --body "Snapshot from ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}."
+                ;;
+              false)
+                git push origin HEAD:main
+                ;;
+              *)
+                echo "::error::Could not determine whether main is protected."
+                exit 1
+                ;;
+            esac
           fi
 
   release:
