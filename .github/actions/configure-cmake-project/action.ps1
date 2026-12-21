@@ -133,8 +133,7 @@ $Compilers = @{
             DriverStyle      = [DriverStyle]::Swift
             Flags            = @()
             DebugFlags       = { param([string] $Format)
-                # TODO: Remove `-disable-round-trip-debug-types` once the issue with it is fixed.
-                @("-g", "-debug-info-format=${Format}", "-Xfrontend", "-disable-round-trip-debug-types")
+                @("-g", "-debug-info-format=${Format}")
             }
             AssumeFunctional = $false
         }
